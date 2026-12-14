@@ -15,5 +15,10 @@ export default defineConfig({
   server: {
     // permite abrir o dev server de outro aparelho da rede (ex.: o Mac)
     host: true,
+    // no dev, a lâmpada e os vídeos vêm do server/ui_server.py rodando na 8080
+    proxy: {
+      '/api': 'http://127.0.0.1:8080',
+      '/media': 'http://127.0.0.1:8080',
+    },
   },
 })

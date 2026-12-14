@@ -8,3 +8,4 @@ ui/dist/
 media/**
 !media/screensaver/
 !media/screensaver/.gitkeep
+server/ha.json

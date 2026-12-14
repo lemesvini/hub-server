@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { engine, type GestureEvent, type PinchSettings } from '../engine'
-import { useEngineStatus, useNavCommands, useThrottledState } from '../hooks'
+import { engine, type GestureEvent, type PinchSettings } from '../../engine'
+import { useEngineStatus, useNavCommands, useThrottledState } from '../../hooks'
 import HandView from './HandView'
 
 type ItemId = 'pinch_on' | 'pinch_off' | 'back'

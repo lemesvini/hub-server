@@ -7,8 +7,12 @@ Mesma ideia do app hub do celular: um deck de itens e um "touchpad", só que a p
 - Pinçar e soltar no lugar: **selecionar**
 - Pinçar e arrastar pros lados: **scroll** (cada 8% da largura da imagem = um passo)
 
-Primeiro item do deck: **Gesture Control** (câmera com os pontos da mão, cursor virtual,
-estado da pinça, desempenho e ajuste da pinça).
+Itens do deck, na ordem (lista em `ui/src/items.ts`; cada um vem de `ui/src/features/<nome>/deck-item.tsx`,
+como no hub do celular):
+1. **Screensaver**: selecionar inicia o screensaver na hora (pra voltar, tire a mão da câmera e mostre de novo).
+2. **Lâmpada**: selecionar liga/desliga a lâmpada pelo Home Assistant (ver "Lâmpada" abaixo).
+3. **Configurações**: o Gesture Control (câmera com os pontos da mão, cursor virtual, estado da
+   pinça, desempenho e ajuste da pinça). Fica sempre por último.
 
 Visual do app hub (lemesvini/hub): papel e tinta, laranja como destaque, cores de bloco,
 fonte Unbounded; deck preto à esquerda e, à direita, o "touchpad" da mão (a grade aparece em
@@ -25,8 +29,8 @@ engine/   Python: câmera + MediaPipe + gestos, publica por WebSocket (127.0.0.1
   hub_engine.py   serviço (protocolo descrito no topo do arquivo)
   gestures.py     leitura da câmera em thread + regra da pinça
   bench_hands.py  teste de desempenho no terminal (não precisa do resto)
-ui/       React + Vite + TypeScript: deck, telas e screensaver
-server/   ui_server.py: serve ui/dist e media/ em 127.0.0.1:8080 (biblioteca padrão do Python)
+ui/       React + Vite + TypeScript: deck (items.ts) e features/ (um item por pasta)
+server/   ui_server.py: serve ui/dist e media/ em 127.0.0.1:8080 e repassa /api/lamp pro Home Assistant
 media/    screensaver/: seus vídeos do screensaver (fora do git)
 deploy/   serviços systemd do engine e da UI
 ```
@@ -92,6 +96,18 @@ Copie pra `~/hub-server/media/screensaver/` (ex.: do Mac,
 `scp video.mp4 lemesvini@192.168.0.251:~/hub-server/media/screensaver/`). Não precisa reiniciar:
 a lista é lida cada vez que o screensaver começa. Formatos aceitos pelo servidor: mp4, m4v, mov,
 webm, mkv, ogv; o que toca depende do navegador da TV (a tela do screensaver vazio mostra).
+
+### Lâmpada (Home Assistant)
+
+A UI não fala direto com o Home Assistant: pede pro `server/ui_server.py` (`GET /api/lamp`,
+`POST /api/lamp/toggle`), que usa a API REST oficial do HA com um token. O token fica só no servidor.
+
+1. No Home Assistant: perfil → Segurança → **Tokens de acesso de longa duração** → criar.
+2. Descubra a entidade da lâmpada (Configurações → Dispositivos e serviços → Entidades), ex.: `light.abajur`.
+3. No servidor: `cp ~/hub-server/server/ha.example.json ~/hub-server/server/ha.json` e preencha
+   `token` e `entity` (`name` é o título no deck, se o HA não tiver um nome). O `ha.json` fica fora do git.
+
+O arquivo é lido a cada pedido: não precisa reiniciar nada. Serve também pra `switch.*` (tomada).
 
 ## Depois do pull
 

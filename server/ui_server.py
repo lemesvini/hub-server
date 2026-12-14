@@ -5,11 +5,18 @@ hub-server: servidor HTTP da interface (só biblioteca padrão do Python).
 - /                         -> arquivos de ui/dist (o build do Vite)
 - /media/...                -> arquivos de media/ (ex.: media/screensaver/video.mp4)
 - /media/screensaver.json   -> lista dos vídeos de media/screensaver/
+- GET  /api/lamp            -> estado da lâmpada no Home Assistant
+- POST /api/lamp/toggle     -> liga/desliga a lâmpada
 
 Parte do http.server do Python (SimpleHTTPRequestHandler + ThreadingHTTPServer).
 Escrito pro hub-server: as rotas acima, a lista de vídeos e o suporte a
 pedidos de pedaço de arquivo (cabeçalho Range), que o navegador usa pra tocar
 e avançar vídeo. O http.server sozinho não responde Range.
+
+A lâmpada usa a API REST oficial do Home Assistant (GET /api/states/<entity>,
+POST /api/services/<domínio>/toggle) com um token de acesso de longa duração.
+URL, token e entidade ficam em server/ha.json (fora do git; modelo em
+ha.example.json), lido a cada pedido: mudar o arquivo não pede reinício.
 """
 import argparse
 import json
@@ -17,6 +24,8 @@ import mimetypes
 import os
 import re
 import shutil
+import urllib.error
+import urllib.request
 from functools import partial
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -27,6 +36,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "ui" / "dist"
 MEDIA = ROOT / "media"
 SCREENSAVER = MEDIA / "screensaver"
+HA_CONFIG = Path(__file__).resolve().parent / "ha.json"
+HA_TIMEOUT = 4
 VIDEO_EXT = {".mp4", ".m4v", ".mov", ".webm", ".mkv", ".ogv"}
 RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)$")
 
@@ -43,6 +54,52 @@ def list_videos():
                    if p.is_file() and p.suffix.lower() in VIDEO_EXT and not p.name.startswith("."))
     return [{"name": p.name, "url": "/media/screensaver/" + quote(p.name),
              "type": mimetypes.guess_type(p.name)[0] or "video/mp4"} for p in files]
+
+
+def ha_config():
+    try:
+        cfg = json.loads(HA_CONFIG.read_text())
+    except (OSError, ValueError):
+        return None
+    if not cfg.get("token") or "." not in cfg.get("entity", ""):
+        return None
+    cfg.setdefault("url", "http://127.0.0.1:8123")
+    return cfg
+
+
+def ha_call(cfg, method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(cfg["url"].rstrip("/") + path, data=data, method=method)
+    req.add_header("Authorization", "Bearer " + cfg["token"])
+    req.add_header("Content-Type", "application/json")
+    with urllib.request.urlopen(req, timeout=HA_TIMEOUT) as r:
+        return json.loads(r.read() or b"null")
+
+
+def lamp_reply(cfg, entity_state):
+    """Resume o estado do Home Assistant pro que a UI precisa."""
+    state = (entity_state or {}).get("state")
+    name = (entity_state or {}).get("attributes", {}).get("friendly_name") or cfg.get("name")
+    return {"state": state if state in ("on", "off") else "unavailable", "name": name}
+
+
+def lamp(toggle=False):
+    """Devolve (status HTTP, resposta) pra /api/lamp e /api/lamp/toggle."""
+    cfg = ha_config()
+    if cfg is None:
+        return HTTPStatus.SERVICE_UNAVAILABLE, {"state": "unconfigured"}
+    entity = cfg["entity"]
+    try:
+        if toggle:
+            domain = entity.split(".", 1)[0]
+            changed = ha_call(cfg, "POST", f"/api/services/{domain}/toggle", {"entity_id": entity})
+            for st in changed or []:
+                if st.get("entity_id") == entity:
+                    return HTTPStatus.OK, lamp_reply(cfg, st)
+        return HTTPStatus.OK, lamp_reply(cfg, ha_call(cfg, "GET", f"/api/states/{entity}"))
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        print(f"home assistant: {e}", flush=True)
+        return HTTPStatus.SERVICE_UNAVAILABLE, {"state": "error"}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -65,15 +122,29 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
+    def send_json(self, status, data):
+        body = json.dumps(data).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        route = urlsplit(self.path).path
+        if route == "/api/lamp/toggle":
+            self.send_json(*lamp(toggle=True))
+        else:
+            self.send_error(HTTPStatus.NOT_FOUND)
+
     def do_GET(self):
         route = urlsplit(self.path).path
         if route == "/media/screensaver.json":
-            body = json.dumps(list_videos()).encode()
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            self.send_json(HTTPStatus.OK, list_videos())
+            return
+        if route == "/api/lamp":
+            self.send_json(*lamp())
             return
         header = self.headers.get("Range")
         if header:

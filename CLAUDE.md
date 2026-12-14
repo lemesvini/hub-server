@@ -28,6 +28,12 @@ pinça (polegar + indicador) faz o papel do dedo. Veja o README pra estrutura e 
   rosa `#F48AAE`, mostarda `#CC9514`, céu `#9CC8EE`. Fonte Unbounded (300–700).
 - Deck = tela preta com título branco em cima, imagem do item no meio, descrição cinza embaixo.
 
+## Deck
+- Mesmo formato do hub-mobile: cada feature em `ui/src/features/<nome>/` exporta seu item
+  (`deck-item.tsx`, tipo em `ui/src/deck.ts`) e `ui/src/items.ts` define a ordem.
+- Ordem: Screensaver, Lâmpada (Home Assistant via `/api/lamp` do ui_server.py, config em
+  `server/ha.json`, fora do git), Configurações (Gesture Control) sempre por último.
+
 ## Gestos
 - Pinçar e soltar parado = selecionar; pinçar e arrastar pros lados = scroll (passo = 8% da
   largura). Arrastar e voltar ao ponto inicial é arrasto, não seleção.

@@ -2,8 +2,8 @@
 // Escrito pro hub-server. As ligações entre os pontos seguem a topologia de 21
 // pontos do modelo de mão do MediaPipe.
 import { useEffect, useRef } from 'react'
-import { engine, type EngineState } from '../engine'
-import { colors } from '../theme'
+import { engine, type EngineState } from '../../engine'
+import { colors } from '../../theme'
 
 const CONNECTIONS: [number, number][] = [
   [0, 1], [1, 2], [2, 3], [3, 4], // polegar

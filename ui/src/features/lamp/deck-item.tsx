@@ -10,6 +10,8 @@ type LampState = 'loading' | 'on' | 'off' | 'unavailable' | 'unconfigured' | 'er
 interface LampReply {
   state: LampState
   name?: string
+  /** Brilho em %, quando a lâmpada está acesa e é dimerizável. */
+  brightness?: number | null
 }
 
 const POLL_MS = 5000
@@ -41,6 +43,13 @@ export async function toggleLamp() {
   publish(await request('/api/lamp/toggle', 'POST'))
 }
 
+/** Acende no brilho dado (1–100%). */
+export async function setLampBrightness(pct: number) {
+  if (current.state === 'unconfigured') return
+  if (current.state === 'on' || current.state === 'off') publish({ ...current, state: 'on', brightness: pct })
+  publish(await request(`/api/lamp/brightness/${pct}`, 'POST'))
+}
+
 function useLamp(): LampReply {
   const [lamp, setLamp] = useState(current)
   useEffect(() => {
@@ -58,7 +67,7 @@ function useLamp(): LampReply {
 
 const DESCRIPTION: Record<LampState, string> = {
   loading: 'conectando ao home assistant…',
-  on: 'acesa · pinçar e soltar pra apagar',
+  on: 'acesa · pinçar e soltar no meio pra apagar',
   off: 'apagada · pinçar e soltar pra acender',
   unavailable: 'a lâmpada não está respondendo',
   unconfigured: 'configure server/ha.json no servidor',
@@ -86,9 +95,14 @@ export function useLampItem(): DeckItem {
   return {
     key: 'lamp',
     title: lamp.name || 'Lâmpada',
-    description: DESCRIPTION[lamp.state],
+    description:
+      on && lamp.brightness ? `acesa em ${lamp.brightness}% · pinçar e soltar no meio pra apagar` : DESCRIPTION[lamp.state],
     color: on ? colors.limao : colors.areia,
     icon: <BulbIcon on={on} />,
     onPress: () => void toggleLamp(),
+    buttons: [
+      { position: 'up', title: '100%', onPress: () => void setLampBrightness(100) },
+      { position: 'down', title: '1%', onPress: () => void setLampBrightness(1) },
+    ],
   }
 }

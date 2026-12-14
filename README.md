@@ -10,7 +10,8 @@ Mesma ideia do app hub do celular: um deck de itens e um "touchpad", só que a p
 Itens do deck, na ordem (lista em `ui/src/items.ts`; cada um vem de `ui/src/features/<nome>/deck-item.tsx`,
 como no hub do celular):
 1. **Screensaver**: selecionar inicia o screensaver na hora (pra voltar, tire a mão da câmera e mostre de novo).
-2. **Lâmpada**: selecionar liga/desliga a lâmpada pelo Home Assistant (ver "Lâmpada" abaixo).
+2. **Lâmpada**: selecionar liga/desliga a lâmpada pelo Home Assistant (ver "Lâmpada" abaixo). No
+   touchpad, a faixa de cima acende em 100% e a de baixo em 1% (pinçar e soltar em cima delas).
 3. **Configurações**: o Gesture Control (câmera com os pontos da mão, cursor virtual, estado da
    pinça, desempenho e ajuste da pinça). Fica sempre por último.
 
@@ -58,7 +59,6 @@ python3 -m venv .venv            # se ainda não existir
 curl -L -o hand_landmarker.task https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full/resolve/main/hand_landmarker.task
 .venv/bin/python hub_engine.py --verbose     # teste manual; Ctrl+C pra sair
 
-# a câmera do servidor fica de ponta-cabeça: o serviço usa --rotate 180
 
 # interface (Vite 8 pede Node 20.19+ ou 22.12+)
 cd ~/hub-server/ui
@@ -134,7 +134,7 @@ cd ../ui && npm install && npm run dev
 Pra usar o engine do servidor a partir do Mac, rode o engine lá com `--host 0.0.0.0` (fica aberto
 na rede, sem senha) e abra a UI com `?engine=ws://192.168.0.251:8765` no final do endereço.
 
-Teclado (pra desenvolver): ← → = scroll, Enter = selecionar, Esc = voltar; qualquer tecla tira
+Teclado (pra desenvolver): ← → = scroll, Enter = selecionar, ↑ ↓ = botões do touchpad, Esc = voltar; qualquer tecla tira
 do screensaver.
 
 ## Ajuste da pinça

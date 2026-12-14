@@ -7,6 +7,26 @@ export interface DeckActions {
   startScreensaver: () => void
 }
 
+/** Borda do touchpad onde fica um botão. */
+export type PadSlot = 'up' | 'down'
+
+/** Botão no touchpad: pinçar e soltar com o cursor em cima dele aperta. */
+export interface PadButton {
+  position: PadSlot
+  title: string
+  onPress: () => void
+}
+
+/** Altura (fração do touchpad) da faixa de cada botão, em cima e embaixo. */
+export const PAD_ZONE = 0.24
+
+export function padSlotAt(cursor: [number, number] | null | undefined): PadSlot | null {
+  if (!cursor) return null
+  if (cursor[1] < PAD_ZONE) return 'up'
+  if (cursor[1] > 1 - PAD_ZONE) return 'down'
+  return null
+}
+
 /** Item do deck: título em cima, ícone no meio, descrição embaixo. */
 export interface DeckItem {
   key: string
@@ -19,6 +39,8 @@ export interface DeckItem {
   screen?: ComponentType<{ onBack: () => void }>
   /** Ação ao selecionar, sem sair do deck (ou chamando o App pelas `actions`). */
   onPress?: (actions: DeckActions) => void
+  /** Botões no touchpad (um por borda). Fora deles, a seleção chama `screen`/`onPress`. */
+  buttons?: PadButton[]
   /** Ao selecionar, o conteúdo sobe até sumir antes de abrir (como o liftOnPress do hub). */
   liftOnPress?: boolean
 }

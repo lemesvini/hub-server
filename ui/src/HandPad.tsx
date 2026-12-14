@@ -2,6 +2,7 @@
 // do cursor e some nas bordas, como o brilho do touchpad do hub
 // (lemesvini/hub, components/touch-glow.tsx). Escrito pro hub-server.
 import { useEffect, useRef } from 'react'
+import { PAD_ZONE, padSlotAt, type PadButton } from './deck'
 import { engine, type EngineState } from './engine'
 import { useEngineStatus, useThrottledState } from './hooks'
 import { colors } from './theme'
@@ -59,7 +60,7 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, state: Engine
   }
 }
 
-export default function HandPad({ hint }: { hint: string }) {
+export default function HandPad({ hint, buttons }: { hint: string; buttons?: PadButton[] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const status = useEngineStatus()
   const state = useThrottledState(150)
@@ -97,8 +98,18 @@ export default function HandPad({ hint }: { hint: string }) {
   }, [])
 
   const hand = status.connected && Boolean(state?.hand)
+  const hover = hand ? padSlotAt(state?.cursor) : null
   return (
     <section className="pad">
+      {buttons?.map((b) => (
+        <div
+          key={b.position}
+          className={`pad-button ${b.position} ${hover === b.position ? 'hover' : ''}`}
+          style={{ height: `${PAD_ZONE * 100}%` }}
+        >
+          <span>{b.title}</span>
+        </div>
+      ))}
       <canvas ref={canvasRef} className="pad-canvas" />
       {!hand && (
         <div className="pad-empty">{status.connected ? 'mostre a mão pra câmera' : 'sem conexão com o engine'}</div>

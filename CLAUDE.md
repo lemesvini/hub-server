@@ -17,7 +17,7 @@ pinça (polegar + indicador) faz o papel do dedo. Veja o README pra estrutura e 
 - O navegador da TV é velho: build com alvo `safari15`; nada de `color-mix()`, CSS nesting,
   `:has()` ou JS mais novo que o Safari 16.0. Testar mudanças de CSS/JS pensando nisso.
 - A TV corta a borda da imagem: manter as margens de segurança (`--safe-y`, `--safe-x`).
-- A câmera está montada de ponta-cabeça: o engine roda com `--rotate 180`.
+- A câmera foi desvirada na montagem: o engine roda sem `--rotate` (a opção continua existindo).
 - A CPU é o gargalo: o MediaPipe leva ~31 ms por quadro. Evitar trabalho extra no engine e
   animações pesadas na UI.
 - O engine só escuta em 127.0.0.1 (sem senha). Não abrir pra rede sem pedir.

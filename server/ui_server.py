@@ -7,6 +7,7 @@ hub-server: servidor HTTP da interface (só biblioteca padrão do Python).
 - /media/screensaver.json   -> lista dos vídeos de media/screensaver/
 - GET  /api/lamp            -> estado da lâmpada no Home Assistant
 - POST /api/lamp/toggle     -> liga/desliga a lâmpada
+- POST /api/lamp/brightness/<1-100> -> acende no brilho dado (light.turn_on)
 
 Parte do http.server do Python (SimpleHTTPRequestHandler + ThreadingHTTPServer).
 Escrito pro hub-server: as rotas acima, a lista de vídeos e o suporte a
@@ -40,6 +41,7 @@ HA_CONFIG = Path(__file__).resolve().parent / "ha.json"
 HA_TIMEOUT = 4
 VIDEO_EXT = {".mp4", ".m4v", ".mov", ".webm", ".mkv", ".ogv"}
 RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)$")
+LAMP_BRIGHTNESS_RE = re.compile(r"/api/lamp/brightness/(\d{1,3})$")
 
 mimetypes.add_type("video/mp4", ".m4v")
 mimetypes.add_type("video/webm", ".webm")
@@ -79,20 +81,29 @@ def ha_call(cfg, method, path, body=None):
 def lamp_reply(cfg, entity_state):
     """Resume o estado do Home Assistant pro que a UI precisa."""
     state = (entity_state or {}).get("state")
-    name = (entity_state or {}).get("attributes", {}).get("friendly_name") or cfg.get("name")
-    return {"state": state if state in ("on", "off") else "unavailable", "name": name}
+    attrs = (entity_state or {}).get("attributes", {})
+    name = cfg.get("name") or attrs.get("friendly_name")
+    raw = attrs.get("brightness")  # 0–255 no Home Assistant
+    brightness = max(1, round(raw * 100 / 255)) if isinstance(raw, (int, float)) and state == "on" else None
+    return {"state": state if state in ("on", "off") else "unavailable", "name": name, "brightness": brightness}
 
 
-def lamp(toggle=False):
-    """Devolve (status HTTP, resposta) pra /api/lamp e /api/lamp/toggle."""
+def lamp(toggle=False, brightness=None):
+    """Devolve (status HTTP, resposta) pra /api/lamp, /toggle e /brightness/<pct>."""
     cfg = ha_config()
     if cfg is None:
         return HTTPStatus.SERVICE_UNAVAILABLE, {"state": "unconfigured"}
     entity = cfg["entity"]
     try:
-        if toggle:
-            domain = entity.split(".", 1)[0]
+        changed = None
+        domain = entity.split(".", 1)[0]
+        if brightness is not None:
+            # light.turn_on com brightness_pct (só lâmpadas dimerizáveis, domínio light)
+            changed = ha_call(cfg, "POST", "/api/services/light/turn_on",
+                              {"entity_id": entity, "brightness_pct": brightness})
+        elif toggle:
             changed = ha_call(cfg, "POST", f"/api/services/{domain}/toggle", {"entity_id": entity})
+        if changed is not None:
             for st in changed or []:
                 if st.get("entity_id") == entity:
                     return HTTPStatus.OK, lamp_reply(cfg, st)
@@ -133,8 +144,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlsplit(self.path).path
+        match = LAMP_BRIGHTNESS_RE.match(route)
         if route == "/api/lamp/toggle":
             self.send_json(*lamp(toggle=True))
+        elif match and 1 <= int(match.group(1)) <= 100:
+            self.send_json(*lamp(brightness=int(match.group(1))))
         else:
             self.send_error(HTTPStatus.NOT_FOUND)
 

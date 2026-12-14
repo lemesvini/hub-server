@@ -1,7 +1,8 @@
 // Deck do hub-server, no formato do ActionDeck do hub: tela preta, título em
 // cima, imagem do item no meio, descrição embaixo. Escrito pro hub-server.
 import { useState } from 'react'
-import type { DeckItem } from './deck'
+import { padSlotAt, type DeckItem } from './deck'
+import { engine } from './engine'
 import HandPad from './HandPad'
 import { useNavCommands } from './hooks'
 
@@ -24,8 +25,14 @@ export default function ActionDeck({ items, index, onIndex, onSelect }: Props) {
       const next = Math.min(items.length - 1, Math.max(0, index + cmd.dir))
       if (next === index) setBump((b) => b + 1) // sem mais itens: só balança
       onIndex(next)
+    } else if (cmd.type === 'pad') {
+      items[index].buttons?.find((b) => b.position === cmd.slot)?.onPress()
     } else if (cmd.type === 'select') {
       const item = items[index]
+      // cursor em cima de um botão do touchpad: aperta o botão, não o item
+      const slot = padSlotAt(engine.latest?.cursor)
+      const button = slot && item.buttons?.find((b) => b.position === slot)
+      if (button) return button.onPress()
       if (!item.liftOnPress) return onSelect(item)
       // como o liftOnPress do hub: o conteúdo sobe e some, depois abre
       setLifting(true)
@@ -55,7 +62,7 @@ export default function ActionDeck({ items, index, onIndex, onSelect }: Props) {
           </div>
         )}
       </main>
-      <HandPad hint="pinçar e soltar: abrir · arrastar: navegar" />
+      <HandPad hint="pinçar e soltar: abrir · arrastar: navegar" buttons={item.buttons} />
     </div>
   )
 }

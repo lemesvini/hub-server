@@ -193,6 +193,42 @@ p {
   color: var(--tinta2);
   font-size: 0.7rem;
 }
+/* botões do touchpad (faixas em cima e embaixo; a altura vem do PAD_ZONE) */
+.pad-button {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  padding: 2vh;
+}
+.pad-button.up {
+  top: 0;
+}
+.pad-button.down {
+  bottom: 0;
+  padding-bottom: 6.5vh; /* deixa a legenda do touchpad à mostra */
+}
+.pad-button span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-block);
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--tinta2);
+  font-size: 1.1rem;
+  font-weight: 600;
+  transition: background 150ms ease, color 150ms ease;
+}
+.pad-button.up span {
+  border-top-left-radius: 4.4vh;
+  border-top-right-radius: 4.4vh;
+}
+.pad-button.hover span {
+  background: var(--laranja);
+  color: var(--tinta);
+}
+
 .dot {
   width: 0.9vh;
   height: 0.9vh;

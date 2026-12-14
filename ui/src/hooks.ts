@@ -18,7 +18,11 @@ export function useThrottledState(ms = 100): EngineState | null {
 }
 
 /** Comandos de navegação, vindos dos gestos ou do teclado (pra desenvolver). */
-export type NavCommand = { type: 'scroll'; dir: 1 | -1 } | { type: 'select' } | { type: 'back' }
+export type NavCommand =
+  | { type: 'scroll'; dir: 1 | -1 }
+  | { type: 'select' }
+  | { type: 'back' }
+  | { type: 'pad'; slot: 'up' | 'down' } // só teclado: ↑ ↓ apertam os botões do touchpad
 
 export function useNavCommands(handler: (cmd: NavCommand, raw?: GestureEvent) => void) {
   const ref = useRef(handler)
@@ -34,6 +38,8 @@ export function useNavCommands(handler: (cmd: NavCommand, raw?: GestureEvent) =>
       if (e.key === 'ArrowRight') ref.current({ type: 'scroll', dir: 1 })
       else if (e.key === 'ArrowLeft') ref.current({ type: 'scroll', dir: -1 })
       else if (e.key === 'Enter' || e.key === ' ') ref.current({ type: 'select' })
+      else if (e.key === 'ArrowUp') ref.current({ type: 'pad', slot: 'up' })
+      else if (e.key === 'ArrowDown') ref.current({ type: 'pad', slot: 'down' })
       else if (e.key === 'Escape' || e.key === 'Backspace') ref.current({ type: 'back' })
       else return
       e.preventDefault()

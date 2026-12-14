@@ -10,7 +10,7 @@ After=network.target
 User=lemesvini
 SupplementaryGroups=video
 WorkingDirectory=/home/lemesvini/hub-server/engine
-ExecStart=/home/lemesvini/hub-server/engine/.venv/bin/python hub_engine.py --rotate 180
+ExecStart=/home/lemesvini/hub-server/engine/.venv/bin/python hub_engine.py
 Restart=on-failure
 RestartSec=5
 

@@ -3,7 +3,7 @@
 // repassa pro Home Assistant. Escrito pro hub-server.
 import { useEffect, useState } from 'react'
 import type { DeckItem } from '../../deck'
-import { colors } from '../../theme'
+import abajur from '../../assets/abajur.gif'
 
 type LampState = 'loading' | 'on' | 'off' | 'unavailable' | 'unconfigured' | 'error'
 
@@ -65,40 +65,12 @@ function useLamp(): LampReply {
   return lamp
 }
 
-const DESCRIPTION: Record<LampState, string> = {
-  loading: 'conectando ao home assistant…',
-  on: 'acesa · pinçar e soltar no meio pra apagar',
-  off: 'apagada · pinçar e soltar pra acender',
-  unavailable: 'a lâmpada não está respondendo',
-  unconfigured: 'configure server/ha.json no servidor',
-  error: 'sem conexão com o home assistant',
-}
-
-function BulbIcon({ on }: { on: boolean }) {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <path
-        d="M24 42c0-6-8-10-8-20a16 16 0 0 1 32 0c0 10-8 14-8 20z"
-        fill={on ? 'currentColor' : 'none'}
-        stroke="currentColor"
-        strokeWidth="3.2"
-        strokeLinejoin="round"
-      />
-      <path d="M25 49h14M27 55h10" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-    </svg>
-  )
-}
-
 export function useLampItem(): DeckItem {
   const lamp = useLamp()
-  const on = lamp.state === 'on'
   return {
     key: 'lamp',
     title: lamp.name || 'Lâmpada',
-    description:
-      on && lamp.brightness ? `acesa em ${lamp.brightness}% · pinçar e soltar no meio pra apagar` : DESCRIPTION[lamp.state],
-    color: on ? colors.limao : colors.areia,
-    icon: <BulbIcon on={on} />,
+    image: abajur,
     onPress: () => void toggleLamp(),
     buttons: [
       { position: 'up', title: '100%', onPress: () => void setLampBrightness(100) },

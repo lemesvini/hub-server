@@ -48,11 +48,15 @@ export default function ActionDeck({ items, index, onIndex, onSelect }: Props) {
     <div className="stage">
       <main className="deck">
         <div key={`${item.key}-${bump}`} className={`deck-item ${lifting ? 'lift' : ''} ${bump ? 'bump' : ''}`}>
-          <h1 className="deck-title">{item.title}</h1>
-          <div className="tile" style={{ background: item.color }}>
-            {item.icon}
-          </div>
-          <p className="deck-desc">{item.description}</p>
+          {item.title && <h1 className="deck-title">{item.title}</h1>}
+          {item.content ??
+            (item.image ? (
+              <img className={`deck-image ${item.imageClass ?? ''}`} src={item.image} alt="" />
+            ) : (
+              <div className="tile" style={{ background: item.color }}>
+                {item.icon}
+              </div>
+            ))}
         </div>
         {items.length > 1 && (
           <div className="deck-dots">

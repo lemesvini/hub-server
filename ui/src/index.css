@@ -102,9 +102,9 @@ p {
 .deck-title {
   position: absolute;
   top: 5vh;
-  left: 0;
-  right: 0;
-  text-align: center;
+  left: 6vh;
+  right: 6vh;
+  text-align: left;
   font-size: 2.2rem;
   font-weight: 700;
   color: #fff;
@@ -120,8 +120,8 @@ p {
 }
 
 .tile {
-  width: 26vh;
-  height: 26vh;
+  width: 38vh;
+  height: 38vh;
   border-radius: 5vh;
   display: flex;
   align-items: center;
@@ -416,11 +416,35 @@ p {
   left: 0;
   background: #000;
 }
-.saver-video {
+.saver-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  opacity: 0;
+}
+.saver-frame.visible {
+  animation: saver-fade 600ms ease forwards;
+}
+@keyframes saver-fade {
+  to { opacity: 1; }
+}
+.saver-frame img,
+.saver-frame video {
+  position: absolute;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
+}
+.saver-frame video {
+  object-fit: cover;
+}
+.saver-frame .saver-blur {
+  object-fit: cover;
+  transform: scale(1.12);
+  filter: blur(4vh);
+  opacity: 0.55;
 }
 .saver-empty {
   background: var(--papel);
@@ -446,27 +470,6 @@ p {
 .saver-card p {
   color: var(--cinza-deck);
   font-size: 0.9rem;
-}
-.saver-formats {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.8vh;
-  margin-top: 2.2vh;
-}
-.saver-formats span {
-  font-size: 0.62rem;
-  padding: 0.6vh 1.2vh;
-  border-radius: 999px;
-  color: var(--tinta);
-}
-.saver-formats .ok {
-  background: var(--verde);
-  color: #fff;
-}
-.saver-formats .no {
-  background: #333;
-  color: var(--cinza-deck);
 }
 @keyframes drift {
   from {
@@ -580,30 +583,17 @@ p {
   background: var(--tinta);
 }
 
-/* Player do Spotify: tela cheia, capa desfocada no fundo */
-.player {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  overflow: hidden;
-  background: #111;
-  color: #fff;
-}
+/* Player do Spotify: dentro do deck, capa desfocada no fundo */
 .player-bg {
   position: absolute;
   top: -10%;
   left: -10%;
   width: 120%;
   height: 120%;
-  will-change: transform; /* camada própria: o desfoque não refaz a cada segundo */
-}
-.player-bg img {
-  width: 100%;
-  height: 100%;
   object-fit: cover;
-  filter: blur(6vh) saturate(1.3);
+  filter: blur(5vh);
+  opacity: 0.55;
+  will-change: transform; /* camada própria: o desfoque não refaz a cada segundo */
 }
 .player-shade {
   position: absolute;
@@ -611,128 +601,117 @@ p {
   right: 0;
   bottom: 0;
   left: 0;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.55) 100%);
+  background: rgba(0, 0, 0, 0.35);
 }
 .player-main {
   position: absolute;
-  top: var(--safe-y);
-  bottom: var(--safe-y);
-  left: var(--safe-x);
-  right: var(--safe-x);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   align-items: center;
-  gap: 7vh;
-  padding: 0 4vh;
+  gap: 5vh;
+  padding: 0 6vh;
 }
 .player-art {
   flex: none;
-  width: 58vh;
-  height: 58vh;
-  border-radius: 1.6vh;
-  overflow: hidden;
-  box-shadow: 0 3vh 7vh rgba(0, 0, 0, 0.5);
-  background: rgba(255, 255, 255, 0.08);
-}
-.player-art img {
-  width: 100%;
-  height: 100%;
+  width: 44vh;
+  height: 44vh;
+  border-radius: 2vh;
   object-fit: cover;
+  box-shadow: 0 2.5vh 6vh rgba(0, 0, 0, 0.55);
 }
 .player-info {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
 }
 .player-device {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: rgba(255, 255, 255, 0.6);
-  margin-bottom: 2vh;
+  margin-bottom: 1.6vh;
 }
 .player-title {
-  font-size: 2.6rem;
+  font-size: 1.9rem;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-.player-title.dim-text {
-  font-size: 1.4rem;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.6);
+  max-height: 2.4em;
 }
 .player-artist {
-  margin-top: 1.2vh;
-  font-size: 1.3rem;
-  color: rgba(255, 255, 255, 0.85);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.player-album {
-  margin-top: 0.6vh;
-  font-size: 0.95rem;
-  color: rgba(255, 255, 255, 0.55);
+  margin-top: 1vh;
+  font-size: 1.1rem;
+  color: rgba(255, 255, 255, 0.75);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .player-progress {
-  margin-top: 5vh;
-  height: 0.7vh;
-  border-radius: 0.35vh;
-  background: rgba(255, 255, 255, 0.22);
+  margin-top: 4vh;
+  height: 0.6vh;
+  border-radius: 0.3vh;
+  background: rgba(255, 255, 255, 0.2);
   overflow: hidden;
 }
 .player-progress div {
   height: 100%;
   background: #fff;
-  border-radius: 0.35vh;
   transition: width 1s linear;
 }
 .player-times {
   display: flex;
   justify-content: space-between;
-  margin-top: 1.2vh;
-  font-size: 0.75rem;
+  margin-top: 1vh;
+  font-size: 0.7rem;
   color: rgba(255, 255, 255, 0.6);
 }
-.player-controls {
-  display: flex;
-  align-items: center;
-  gap: 3vh;
-  margin-top: 5vh;
+.player-empty {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--cinza-deck);
 }
-.player-button {
-  width: 9vh;
-  height: 9vh;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: rgba(255, 255, 255, 0.8);
-  transition: transform 150ms ease, background 150ms ease, color 150ms ease;
+
+/* imagens do deck (ui/src/assets) */
+.deck-image {
+  width: 62vh;
+  height: 62vh;
+  object-fit: contain;
+  margin-top: 6vh;
+  transition: opacity 300ms ease;
 }
-.player-button svg {
-  width: 50%;
-  height: 50%;
+
+/* DVD batendo nas bordas do deck: x e y com tempos diferentes, translate em %
+   do espaço livre (deck menos o tamanho do DVD) */
+.dvd-x {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% - 37.5vh);
+  height: 100%;
+  animation: dvd-x 7.3s linear infinite alternate;
 }
-.player-button.play {
-  width: 11vh;
-  height: 11vh;
+.dvd-y {
+  width: 37.5vh;
+  height: calc(100% - 16.9vh);
+  animation: dvd-y 4.9s linear infinite alternate;
 }
-.player-button.back {
-  margin-right: 3vh;
-  background: rgba(255, 255, 255, 0.12);
+.dvd-y img {
+  display: block;
+  width: 37.5vh;
+  height: 16.9vh; /* proporção do logo recortado (452 x 204) */
 }
-.player-button.focused {
-  background: #fff;
-  color: var(--tinta);
-  transform: scale(1.15);
-  box-shadow: 0 1.5vh 3vh rgba(0, 0, 0, 0.35);
+@keyframes dvd-x {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes dvd-y {
+  to {
+    transform: translateY(100%);
+  }
 }

@@ -27,14 +27,19 @@ export function padSlotAt(cursor: [number, number] | null | undefined): PadSlot 
   return null
 }
 
-/** Item do deck: título em cima, ícone no meio, descrição embaixo. */
+/** Item do deck: título em cima à esquerda, imagem no meio. */
 export interface DeckItem {
   key: string
-  title: string
-  description: ReactNode
+  title?: string
   /** Fundo do quadrado do ícone. */
-  color: string
-  icon: ReactNode
+  color?: string
+  icon?: ReactNode
+  /** Imagem (png/gif de ui/src/assets) no lugar do quadrado com ícone. */
+  image?: string
+  /** Classe extra da imagem (ex.: apagada quando a lâmpada está desligada). */
+  imageClass?: string
+  /** Conteúdo próprio no lugar da imagem (ex.: DVD batendo no deck). */
+  content?: ReactNode
   /** Tela que abre ao selecionar (recebe `onBack` pra voltar ao deck). */
   screen?: ComponentType<{ onBack: () => void }>
   /** Ação ao selecionar, sem sair do deck (ou chamando o App pelas `actions`). */

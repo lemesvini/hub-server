@@ -4,7 +4,7 @@ hub-server: servidor HTTP da interface (só biblioteca padrão do Python).
 
 - /                         -> arquivos de ui/dist (o build do Vite)
 - /media/...                -> arquivos de media/ (ex.: media/screensaver/video.mp4)
-- /media/screensaver.json   -> lista dos vídeos de media/screensaver/
+- /media/screensaver.json   -> lista das fotos e vídeos de media/screensaver/
 - GET  /api/lamp            -> estado da lâmpada no Home Assistant
 - POST /api/lamp/toggle     -> liga/desliga a lâmpada
 - POST /api/lamp/brightness/<1-100> -> acende no brilho dado (light.turn_on)
@@ -13,7 +13,7 @@ hub-server: servidor HTTP da interface (só biblioteca padrão do Python).
 - /api/spotify...           -> ver server/spotify.py
 
 Parte do http.server do Python (SimpleHTTPRequestHandler + ThreadingHTTPServer).
-Escrito pro hub-server: as rotas acima, a lista de vídeos e o suporte a
+Escrito pro hub-server: as rotas acima, a lista de mídias e o suporte a
 pedidos de pedaço de arquivo (cabeçalho Range), que o navegador usa pra tocar
 e avançar vídeo. O http.server sozinho não responde Range.
 
@@ -34,17 +34,15 @@ from functools import partial
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 
 import spotify
+from screensaver import MEDIA, SCREENSAVER, playlist, request_fallback
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "ui" / "dist"
-MEDIA = ROOT / "media"
-SCREENSAVER = MEDIA / "screensaver"
 HA_CONFIG = Path(__file__).resolve().parent / "ha.json"
 HA_TIMEOUT = 4
-VIDEO_EXT = {".mp4", ".m4v", ".mov", ".webm", ".mkv", ".ogv"}
 RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)$")
 LAMP_BRIGHTNESS_RE = re.compile(r"/api/lamp/brightness/(\d{1,3})$")
 SETTINGS_FILE = Path(__file__).resolve().parent / "settings.json"
@@ -58,15 +56,6 @@ mimetypes.add_type("video/mp4", ".m4v")
 mimetypes.add_type("video/webm", ".webm")
 mimetypes.add_type("video/x-matroska", ".mkv")
 mimetypes.add_type("video/ogg", ".ogv")
-
-
-def list_videos():
-    if not SCREENSAVER.is_dir():
-        return []
-    files = sorted(p for p in SCREENSAVER.iterdir()
-                   if p.is_file() and p.suffix.lower() in VIDEO_EXT and not p.name.startswith("."))
-    return [{"name": p.name, "url": "/media/screensaver/" + quote(p.name),
-             "type": mimetypes.guess_type(p.name)[0] or "video/mp4"} for p in files]
 
 
 def read_settings():
@@ -150,7 +139,12 @@ class Handler(SimpleHTTPRequestHandler):
             saved = self.directory
             self.directory = str(MEDIA)
             try:
-                return super().translate_path(rest)  # já ignora ".." e afins
+                path = Path(super().translate_path(rest))
+                try:
+                    path.resolve().relative_to(MEDIA.resolve())
+                except (ValueError, RuntimeError, OSError):
+                    return str(MEDIA / ".unavailable")
+                return str(path)
             finally:
                 self.directory = saved
         return super().translate_path(path)
@@ -174,7 +168,10 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         route = urlsplit(self.path).path
         match = LAMP_BRIGHTNESS_RE.match(route)
-        if route == "/api/settings":
+        fallback = re.fullmatch(r"/api/screensaver/fallback/([a-f0-9]{64})/(h264|vp8|vp9)", route)
+        if fallback:
+            self.send_json(HTTPStatus.OK, {"queued": request_fallback(*fallback.groups())})
+        elif route == "/api/settings":
             try:
                 length = int(self.headers.get("Content-Length") or 0)
                 patch = json.loads(self.rfile.read(length) or b"{}")
@@ -194,7 +191,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         route = urlsplit(self.path).path
         if route == "/media/screensaver.json":
-            self.send_json(HTTPStatus.OK, list_videos())
+            self.send_json(HTTPStatus.OK, playlist())
             return
         if route == "/api/lamp":
             self.send_json(*lamp())
@@ -269,7 +266,7 @@ def main():
     SCREENSAVER.mkdir(parents=True, exist_ok=True)
     handler = partial(Handler, directory=str(DIST))
     with ThreadingHTTPServer((args.host, args.port), handler) as httpd:
-        print(f"interface em http://{args.host}:{args.port} (ui/dist) e vídeos em {SCREENSAVER}", flush=True)
+        print(f"interface em http://{args.host}:{args.port} (ui/dist) e mídias em {SCREENSAVER}", flush=True)
         httpd.serve_forever()
 
 

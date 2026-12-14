@@ -19,10 +19,10 @@ Visual do app hub (lemesvini/hub): papel e tinta, laranja como destaque, cores d
 fonte Unbounded; deck preto à esquerda e, à direita, o "touchpad" da mão (a grade aparece em
 volta do cursor).
 
-**Screensaver:** depois de 15 segundos sem gesto (pinça), a TV toca os vídeos de
+**Screensaver:** depois de 15 segundos sem gesto (pinça), a TV exibe fotos e vídeos de
 `media/screensaver/` em tela cheia, sem som. Mão aparecendo na câmera não acorda: só duas pinças
 seguidas (até 1,2 s entre elas) voltam pro hub.
-Com a pasta vazia, aparece um relógio e a lista dos formatos que o navegador da TV toca.
+Com a pasta vazia, aparece o relógio. A sequência começa automaticamente quando há mídia pronta.
 
 ## Estrutura
 
@@ -33,8 +33,8 @@ engine/   Python: câmera + MediaPipe + gestos, publica por WebSocket (127.0.0.1
   bench_hands.py  teste de desempenho no terminal (não precisa do resto)
 ui/       React + Vite + TypeScript: deck (items.ts) e features/ (um item por pasta)
 server/   ui_server.py: serve ui/dist e media/ em 127.0.0.1:8080 e repassa /api/lamp pro Home Assistant
-media/    screensaver/: seus vídeos do screensaver (fora do git)
-deploy/   serviços systemd do engine e da UI
+media/    screensaver/ e .cache/screensaver/ (fora do git)
+deploy/   serviços systemd do engine, da UI e do conversor
 ```
 
 De onde vem cada parte:
@@ -91,12 +91,39 @@ Opções na URL do quiosque: `?idle=30` (segundos sem gesto até o screensaver, 
 `?saver=0` (desliga o screensaver), `?tz=America/Sao_Paulo` (fuso do relógio).
 Ex.: `sudo snap set wpe-webkit-mir-kiosk url="http://127.0.0.1:8080/?idle=30"`.
 
-### Vídeos do screensaver
+### Fotos e vídeos do screensaver
 
-Copie pra `~/hub-server/media/screensaver/` (ex.: do Mac,
-`scp video.mp4 lemesvini@192.168.0.251:~/hub-server/media/screensaver/`). Não precisa reiniciar:
-a lista é lida cada vez que o screensaver começa. Formatos aceitos pelo servidor: mp4, m4v, mov,
-webm, mkv, ogv; o que toca depende do navegador da TV (a tela do screensaver vazio mostra).
+Após atualizar o repositório, rode o instalador escrito para o Hub no Ubuntu como `lemesvini`.
+Ele instala FFmpeg e o ambiente Python do conversor, compila a interface, ativa o serviço
+`hub-screensaver` e reinicia a UI e o quiosque. A câmera e o Home Assistant continuam rodando.
+
+```bash
+cd ~/hub-server
+bash deploy/install-screensaver.sh
+```
+
+Copie fotos e vídeos para `~/hub-server/media/screensaver/`, inclusive em subpastas.
+O serviço verifica a pasta a cada 15 s e a TV atualiza a lista a cada 15 s durante a reprodução.
+Arquivos ocultos, links simbólicos e arquivos vazios ficam de fora. A sequência é aleatória.
+Fotos ficam 10 s na tela e vídeos tocam até o fim sem som. Uma falha de reprodução pula o item.
+
+- JPEG e PNG pequenos, GIF animado, MP4 H.264 e WebM VP8/VP9 compatíveis usam o arquivo original.
+- HEIC/HEIF, AVIF, WebP, TIFF, BMP, fotos grandes, fotos com rotação e RAW compatíveis com
+  LibRaw viram JPEG de qualidade 85. WebP animado e APNG viram GIF, com limite de 40 milhões
+  de pixels acumulados nos quadros reduzidos. Acima disso, a TV exibe uma imagem estática.
+- MOV, MKV, HEVC e demais vídeos reconhecidos pelo conversor usam FFmpeg. O padrão é MP4 H.264.
+  Se a reprodução falhar, o navegador pode solicitar outra conversão. Para Live Photos, um MOV
+  pronto com identificador Apple assume o lugar da foto de mesmo nome na mesma pasta.
+- O serviço prepara uma mídia por vez, com prioridade baixa. Alterar ou remover um original
+  invalida o cache correspondente em `media/.cache/screensaver/`. O conversor não altera os originais.
+  Os limites padrão são 1920 × 1080 e uma reserva de 1024 MiB livres para iniciar conversões.
+  Para ajustar, use as variáveis `SAVER_WIDTH`, `SAVER_HEIGHT`, `SAVER_RESERVE_MB` e
+  `SAVER_CODEC` (h264, vp8 ou vp9) no serviço systemd.
+- Para ver erros no servidor, use `journalctl -u hub-screensaver -n 50 --no-pager`.
+  Um arquivo inválido é reavaliado após uma hora ou assim que for modificado.
+
+Os testes usam arquivos temporários. Com as dependências instaladas, rode na raiz do projeto
+`server/.venv/bin/python -m unittest discover -s server` e `node --test ui/tests/screensaver.test.mjs` (Node 24).
 
 ### Lâmpada (Home Assistant)
 

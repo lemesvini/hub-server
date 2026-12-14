@@ -21,7 +21,6 @@ function GearIcon() {
 export const settingsItem: DeckItem = {
   key: 'settings',
   title: 'Configurações',
-  description: 'brilho, screensaver e gesture control',
   color: colors.lavanda,
   icon: <GearIcon />,
   screen: SettingsScreen,

@@ -1,23 +1,25 @@
 // Item "Screensaver": selecionar inicia o screensaver na hora.
 import type { DeckItem } from '../../deck'
-import { colors } from '../../theme'
+import dvd from '../../assets/dvd.png'
 
-function PlayIcon() {
+// Duas faixas (x e y) com tempos diferentes: o translate em % anda exatamente
+// o espaço livre do deck, então o DVD bate nas bordas sem medir nada.
+function BouncingDvd() {
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <rect x="8" y="14" width="48" height="32" rx="5" fill="none" stroke="currentColor" strokeWidth="3.2" />
-      <path d="M28 23v14l11-7z" fill="currentColor" />
-      <path d="M22 54h20" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-    </svg>
+    <>
+      <div className="dvd-x">
+        <div className="dvd-y">
+          <img src={dvd} alt="" />
+        </div>
+      </div>
+      <p className="deck-desc">selecione pra iniciar o screensaver</p>
+    </>
   )
 }
 
 export const screensaverItem: DeckItem = {
   key: 'screensaver',
-  title: 'Screensaver',
-  description: 'pince duas vezes pra voltar',
-  color: colors.ceu,
-  icon: <PlayIcon />,
+  content: <BouncingDvd />,
   liftOnPress: true,
   onPress: (actions) => actions.startScreensaver(),
 }

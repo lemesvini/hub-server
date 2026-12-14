@@ -96,9 +96,6 @@ export default function SettingsScreen({ onBack }: { onBack: () => void }) {
             )
           })}
         </div>
-        <p className="deck-desc">
-          {editing ? 'arraste pra mudar · pinçar e soltar pra confirmar' : 'arraste pra escolher · pinçar e soltar pra abrir'}
-        </p>
       </main>
       <HandPad hint={editing ? 'arrastar: mudar o valor' : 'arrastar: escolher'} />
     </div>

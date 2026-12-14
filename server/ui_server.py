@@ -8,6 +8,9 @@ hub-server: servidor HTTP da interface (só biblioteca padrão do Python).
 - GET  /api/lamp            -> estado da lâmpada no Home Assistant
 - POST /api/lamp/toggle     -> liga/desliga a lâmpada
 - POST /api/lamp/brightness/<1-100> -> acende no brilho dado (light.turn_on)
+- GET  /api/settings        -> configurações gerais (server/settings.json, fora do git)
+- POST /api/settings        -> salva parte delas (JSON no corpo)
+- /api/spotify...           -> ver server/spotify.py
 
 Parte do http.server do Python (SimpleHTTPRequestHandler + ThreadingHTTPServer).
 Escrito pro hub-server: as rotas acima, a lista de vídeos e o suporte a
@@ -33,6 +36,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
+import spotify
+
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "ui" / "dist"
 MEDIA = ROOT / "media"
@@ -42,6 +47,12 @@ HA_TIMEOUT = 4
 VIDEO_EXT = {".mp4", ".m4v", ".mov", ".webm", ".mkv", ".ogv"}
 RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)$")
 LAMP_BRIGHTNESS_RE = re.compile(r"/api/lamp/brightness/(\d{1,3})$")
+SETTINGS_FILE = Path(__file__).resolve().parent / "settings.json"
+# chave -> (padrão, mínimo, máximo). Brilho em %; o geral não vai a 0 pra tela não sumir.
+SETTINGS = {
+    "brightness": (100, 10, 100),
+    "saver_brightness": (100, 0, 100),
+}
 
 mimetypes.add_type("video/mp4", ".m4v")
 mimetypes.add_type("video/webm", ".webm")
@@ -56,6 +67,24 @@ def list_videos():
                    if p.is_file() and p.suffix.lower() in VIDEO_EXT and not p.name.startswith("."))
     return [{"name": p.name, "url": "/media/screensaver/" + quote(p.name),
              "type": mimetypes.guess_type(p.name)[0] or "video/mp4"} for p in files]
+
+
+def read_settings():
+    try:
+        saved = json.loads(SETTINGS_FILE.read_text())
+    except (OSError, ValueError):
+        saved = {}
+    return {k: saved.get(k, default) for k, (default, _, _) in SETTINGS.items()}
+
+
+def write_settings(patch):
+    current = read_settings()
+    for key, value in (patch or {}).items():
+        if key in SETTINGS and isinstance(value, (int, float)):
+            _, low, high = SETTINGS[key]
+            current[key] = int(min(high, max(low, value)))
+    SETTINGS_FILE.write_text(json.dumps(current, indent=2))
+    return current
 
 
 def ha_config():
@@ -145,7 +174,17 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         route = urlsplit(self.path).path
         match = LAMP_BRIGHTNESS_RE.match(route)
-        if route == "/api/lamp/toggle":
+        if route == "/api/settings":
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                patch = json.loads(self.rfile.read(length) or b"{}")
+            except ValueError:
+                self.send_error(HTTPStatus.BAD_REQUEST)
+                return
+            self.send_json(HTTPStatus.OK, write_settings(patch if isinstance(patch, dict) else {}))
+        elif route.startswith("/api/spotify/"):
+            self.send_json(*spotify.command(route[len("/api/spotify/"):]))
+        elif route == "/api/lamp/toggle":
             self.send_json(*lamp(toggle=True))
         elif match and 1 <= int(match.group(1)) <= 100:
             self.send_json(*lamp(brightness=int(match.group(1))))
@@ -159,6 +198,12 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if route == "/api/lamp":
             self.send_json(*lamp())
+            return
+        if route == "/api/settings":
+            self.send_json(HTTPStatus.OK, read_settings())
+            return
+        if route == "/api/spotify":
+            self.send_json(*spotify.now_playing())
             return
         header = self.headers.get("Range")
         if header:

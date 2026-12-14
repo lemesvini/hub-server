@@ -38,6 +38,7 @@ pinça (polegar + indicador) faz o papel do dedo. Veja o README pra estrutura e 
 - Pinçar e soltar parado = selecionar; pinçar e arrastar pros lados = scroll (passo = 8% da
   largura). Arrastar e voltar ao ponto inicial é arrasto, não seleção.
 - Limiares da pinça em `engine/config.json` (padrão fecha < 0,30, solta > 0,45).
+- Screensaver: entra após 15 s sem gesto; só a pinça dupla acorda (mão à toa no quarto não).
 - Pendente: gesto de "voltar" (ideia: pinçar e arrastar pra cima, como o ↑ do hub).
 
 ## Como o Vini gosta de trabalhar

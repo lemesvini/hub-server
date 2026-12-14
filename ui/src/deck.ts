@@ -41,6 +41,8 @@ export interface DeckItem {
   onPress?: (actions: DeckActions) => void
   /** Botões no touchpad (um por borda). Fora deles, a seleção chama `screen`/`onPress`. */
   buttons?: PadButton[]
+  /** Com a tela deste item aberta, o screensaver não entra enquanto isso der true (ex.: música tocando). */
+  keepAwake?: () => boolean
   /** Ao selecionar, o conteúdo sobe até sumir antes de abrir (como o liftOnPress do hub). */
   liftOnPress?: boolean
 }

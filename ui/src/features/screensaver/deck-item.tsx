@@ -15,7 +15,7 @@ function PlayIcon() {
 export const screensaverItem: DeckItem = {
   key: 'screensaver',
   title: 'Screensaver',
-  description: 'tire a mão da câmera e mostre de novo pra voltar',
+  description: 'pince duas vezes pra voltar',
   color: colors.ceu,
   icon: <PlayIcon />,
   liftOnPress: true,

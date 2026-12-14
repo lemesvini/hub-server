@@ -159,7 +159,7 @@ export default function GestureControl({ onBack }: { onBack: () => void }) {
             <strong>{cfg ? cfg.pinch_off.toFixed(2) : '—'}</strong>
           </div>
           <div className={rowClass('back')}>
-            <span>voltar ao início</span>
+            <span>voltar</span>
           </div>
           <div className="block-hint">
             {editing ? 'arraste pra mudar · pinçe e solte pra confirmar' : 'arraste pra escolher · pinçe e solte pra editar'}

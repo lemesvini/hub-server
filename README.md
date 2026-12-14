@@ -9,18 +9,19 @@ Mesma ideia do app hub do celular: um deck de itens e um "touchpad", só que a p
 
 Itens do deck, na ordem (lista em `ui/src/items.ts`; cada um vem de `ui/src/features/<nome>/deck-item.tsx`,
 como no hub do celular):
-1. **Screensaver**: selecionar inicia o screensaver na hora (pra voltar, tire a mão da câmera e mostre de novo).
+1. **Screensaver**: selecionar inicia o screensaver na hora (pra voltar, pince duas vezes).
 2. **Lâmpada**: selecionar liga/desliga a lâmpada pelo Home Assistant (ver "Lâmpada" abaixo). No
    touchpad, a faixa de cima acende em 100% e a de baixo em 1% (pinçar e soltar em cima delas).
-3. **Configurações**: o Gesture Control (câmera com os pontos da mão, cursor virtual, estado da
-   pinça, desempenho e ajuste da pinça). Fica sempre por último.
+3. **Spotify**: o que está tocando; abre um player em tela cheia. No touchpad: tocar/pausar e próxima.
+4. **Configurações**: brilho geral, brilho do screensaver e o Gesture Control. Fica sempre por último.
 
 Visual do app hub (lemesvini/hub): papel e tinta, laranja como destaque, cores de bloco,
 fonte Unbounded; deck preto à esquerda e, à direita, o "touchpad" da mão (a grade aparece em
 volta do cursor).
 
-**Screensaver:** depois de 2 minutos sem mão na câmera, a TV toca os vídeos de
-`media/screensaver/` em tela cheia, sem som. A mão visível por meio segundo volta pro hub.
+**Screensaver:** depois de 15 segundos sem gesto (pinça), a TV toca os vídeos de
+`media/screensaver/` em tela cheia, sem som. Mão aparecendo na câmera não acorda: só duas pinças
+seguidas (até 1,2 s entre elas) voltam pro hub.
 Com a pasta vazia, aparece um relógio e a lista dos formatos que o navegador da TV toca.
 
 ## Estrutura
@@ -86,9 +87,9 @@ Depois de mudar a interface: `cd ~/hub-server/ui && npm run build && sudo snap r
 O snap `wpe-webkit-mir-kiosk` do canal 22/stable traz o WebKit 2.38 (época do Safari 16.0). Por
 isso o build mira `safari15` e o CSS evita `color-mix()` e outras novidades.
 
-Opções na URL do quiosque: `?idle=300` (segundos sem mão até o screensaver, padrão 120),
+Opções na URL do quiosque: `?idle=30` (segundos sem gesto até o screensaver, padrão 15),
 `?saver=0` (desliga o screensaver), `?tz=America/Sao_Paulo` (fuso do relógio).
-Ex.: `sudo snap set wpe-webkit-mir-kiosk url="http://127.0.0.1:8080/?idle=300"`.
+Ex.: `sudo snap set wpe-webkit-mir-kiosk url="http://127.0.0.1:8080/?idle=30"`.
 
 ### Vídeos do screensaver
 
@@ -108,6 +109,13 @@ A UI não fala direto com o Home Assistant: pede pro `server/ui_server.py` (`GET
    `token` e `entity` (`name` é o título no deck, se o HA não tiver um nome). O `ha.json` fica fora do git.
 
 O arquivo é lido a cada pedido: não precisa reiniciar nada. Serve também pra `switch.*` (tomada).
+
+### Spotify
+
+A TV controla o que estiver tocando em qualquer aparelho da conta (precisa de Premium).
+1. No Spotify Developer Dashboard, app "hub": adicione `http://127.0.0.1:8888/callback` em Redirect URIs.
+2. No Mac: `python3 server/spotify_login.py` (abre o login e cria `server/spotify.json`, fora do git).
+3. `scp server/spotify.json lemesvini@192.168.0.251:~/hub-server/server/`
 
 ## Depois do pull
 

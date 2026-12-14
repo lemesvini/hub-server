@@ -17,6 +17,20 @@ export function useThrottledState(ms = 100): EngineState | null {
   return state
 }
 
+// Ao acordar com a pinça dupla, a segunda pinça ainda está fechada: a soltura dela
+// não pode virar "selecionar" no deck. Os eventos até a pinça terminar são ignorados.
+// (Registrado ao carregar o módulo, antes dos hooks: o engine chama na ordem.)
+let muted = false
+const swallowed = new WeakSet<GestureEvent>()
+engine.onEvent((ev) => {
+  if (!muted) return
+  swallowed.add(ev)
+  if (ev.type === 'select' || ev.type === 'cancel' || ev.type === 'drag_end') muted = false
+})
+export function muteUntilPinchEnds() {
+  muted = true
+}
+
 /** Comandos de navegação, vindos dos gestos ou do teclado (pra desenvolver). */
 export type NavCommand =
   | { type: 'scroll'; dir: 1 | -1 }
@@ -31,6 +45,7 @@ export function useNavCommands(handler: (cmd: NavCommand, raw?: GestureEvent) =>
   })
   useEffect(() => {
     const offEvents = engine.onEvent((ev) => {
+      if (swallowed.has(ev)) return
       if (ev.type === 'scroll') ref.current({ type: 'scroll', dir: ev.dir }, ev)
       else if (ev.type === 'select') ref.current({ type: 'select' }, ev)
     })

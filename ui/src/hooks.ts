@@ -1,0 +1,47 @@
+// Hooks do hub-server. Escrito pro hub-server.
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { engine, type EngineState, type GestureEvent } from './engine'
+
+export function useEngineStatus() {
+  return useSyncExternalStore(engine.subscribeStatus, engine.getStatus)
+}
+
+/** Estado mais recente do engine, atualizado no máximo a cada `ms` (pra não
+ *  redesenhar a tela inteira 30 vezes por segundo). */
+export function useThrottledState(ms = 100): EngineState | null {
+  const [state, setState] = useState<EngineState | null>(engine.latest)
+  useEffect(() => {
+    const id = window.setInterval(() => setState(engine.latest), ms)
+    return () => window.clearInterval(id)
+  }, [ms])
+  return state
+}
+
+/** Comandos de navegação, vindos dos gestos ou do teclado (pra desenvolver). */
+export type NavCommand = { type: 'scroll'; dir: 1 | -1 } | { type: 'select' } | { type: 'back' }
+
+export function useNavCommands(handler: (cmd: NavCommand, raw?: GestureEvent) => void) {
+  const ref = useRef(handler)
+  useEffect(() => {
+    ref.current = handler
+  })
+  useEffect(() => {
+    const offEvents = engine.onEvent((ev) => {
+      if (ev.type === 'scroll') ref.current({ type: 'scroll', dir: ev.dir }, ev)
+      else if (ev.type === 'select') ref.current({ type: 'select' }, ev)
+    })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') ref.current({ type: 'scroll', dir: 1 })
+      else if (e.key === 'ArrowLeft') ref.current({ type: 'scroll', dir: -1 })
+      else if (e.key === 'Enter' || e.key === ' ') ref.current({ type: 'select' })
+      else if (e.key === 'Escape' || e.key === 'Backspace') ref.current({ type: 'back' })
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      offEvents()
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [])
+}

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.task
+*.jpg
+engine/config.json
+ui/node_modules/
+ui/dist/
+media/**
+!media/screensaver/
+!media/screensaver/.gitkeep

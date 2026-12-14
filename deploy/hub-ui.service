@@ -1,0 +1,16 @@
+# hub-server: serve a interface (ui/dist) e os vídeos do screensaver (media/)
+# só pra própria máquina. Script em server/ui_server.py (biblioteca padrão do Python).
+# Instalar: sudo cp deploy/hub-ui.service /etc/systemd/system/
+#           sudo systemctl daemon-reload && sudo systemctl enable --now hub-ui
+[Unit]
+Description=hub-server UI (interface e vídeos do screensaver)
+After=network.target
+
+[Service]
+User=lemesvini
+ExecStart=/usr/bin/python3 /home/lemesvini/hub-server/server/ui_server.py --host 127.0.0.1 --port 8080
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,18 @@
+# hub-server: serviço de gestos (engine/hub_engine.py)
+# Instalar: sudo cp deploy/hub-engine.service /etc/systemd/system/
+#           sudo systemctl daemon-reload && sudo systemctl enable --now hub-engine
+# Ver o log: journalctl -u hub-engine -f
+[Unit]
+Description=hub-server engine (gestos)
+After=network.target
+
+[Service]
+User=lemesvini
+SupplementaryGroups=video
+WorkingDirectory=/home/lemesvini/hub-server/engine
+ExecStart=/home/lemesvini/hub-server/engine/.venv/bin/python hub_engine.py --rotate 180
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
